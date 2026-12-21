@@ -44,6 +44,9 @@ LEFTHOOK_DIR     ?= $(CURDIR)/.bin
 LEFTHOOK_BIN     ?= $(LEFTHOOK_DIR)/lefthook
 COVERAGE_MIN       ?= 75
 MUTATION_THRESHOLD ?= 60
+MUTATION_PACKAGES  ?= ./cmd/... ./lambda/...
+FUZZ_PACKAGES      ?= ./...
+FUZZ_TIME          ?= 30s
 
 _require_env:
 	@test -n "$(ENV)" || (echo "ENV is required, e.g. make plan ENV=prod" && exit 1)
@@ -55,7 +58,7 @@ _require_fetched: _require_env
 		exit 1)
 
 .PHONY: build build-cli build-lambda go-test go-audit fetch init plan apply destroy nuke fmt fmt-check validate lint test check check-static security coverage \
-        coverage-gate integration-coverage-gate mutation quality-gates \
+        coverage-gate integration-coverage-gate mutation fuzz quality-gates \
         secrets-scan-staged lefthook-bootstrap lefthook-install lefthook-run lefthook \
         _require_env _require_fetched
 
@@ -221,7 +224,23 @@ integration-coverage-gate:
 ## mutation: run mutation testing with gremlins on cmd/, lambda/ (slow — CI only)
 mutation:
 	@which gremlins >/dev/null 2>&1 || go install github.com/go-gremlins/gremlins/cmd/gremlins@latest
-	gremlins unleash --threshold-efficacy $(MUTATION_THRESHOLD) ./cmd/... ./lambda/...
+	@status=0; \
+	for pkg in $(MUTATION_PACKAGES); do \
+		path=$${pkg%/...}; \
+		echo "==> gremlins unleash $$path"; \
+		gremlins unleash --threshold-efficacy $(MUTATION_THRESHOLD) "$$path" || status=1; \
+	done; \
+	exit $$status
+
+## fuzz: run all Fuzz* targets for FUZZ_TIME each (default 30s — no-op if none exist)
+fuzz:
+	@for pkg in $$($(GO) list $(FUZZ_PACKAGES)); do \
+	  targets=$$($(GO) test -list 'Fuzz.*' "$$pkg" 2>/dev/null | grep '^Fuzz' || true); \
+	  for target in $$targets; do \
+	    echo "→ $$pkg/$$target ($(FUZZ_TIME))"; \
+	    $(GO) test -run='^$$' -fuzz="^$${target}$$" -fuzztime="$(FUZZ_TIME)" "$$pkg"; \
+	  done; \
+	done
 
 ## quality-gates: strict pre-promotion gate for the Go CLI/Lambda code (test + coverage)
 quality-gates: go-test coverage-gate

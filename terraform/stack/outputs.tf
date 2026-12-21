@@ -96,3 +96,8 @@ output "platform_events_topic_arn" {
   description = "ARN of the platform events SNS topic (bootstrap-managed)."
   value       = data.aws_sns_topic.platform_events.arn
 }
+
+output "project_role_boundary_arn" {
+  description = "ARN of the fleet-wide permissions boundary policy. Attach via the permissions_boundary argument on ffreis-platform-terraform-modules//modules/iam-role when creating a per-project role."
+  value       = aws_iam_policy.project_role_boundary.arn
+}

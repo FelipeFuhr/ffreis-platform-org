@@ -57,13 +57,16 @@ _require_fetched: _require_env
 		echo "Missing $(FETCHED_FILE). Run: make fetch ENV=$(ENV)" >&2; \
 		exit 1)
 
-.PHONY: build build-cli build-lambda go-test go-audit fetch init plan apply destroy nuke fmt fmt-check validate lint test check check-static security coverage \
+.PHONY: build build-all build-cli build-lambda go-test go-audit fetch init plan apply destroy nuke fmt fmt-check validate lint test check check-static security coverage \
         coverage-gate integration-coverage-gate mutation fuzz quality-gates \
         secrets-scan-staged lefthook-bootstrap lefthook-install lefthook-run lefthook \
         _require_env _require_fetched
 
 ## build: compile CLI and Lambda (everything needed before apply)
 build: build-cli build-lambda
+
+## build-all: alias required by the lefthook release tier (see ffreis-platform-configctl for the same convention)
+build-all: build
 
 ## build-cli: compile only the platform-org CLI to ./bin/platform-org
 build-cli:

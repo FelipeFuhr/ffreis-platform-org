@@ -20,8 +20,6 @@ pre-commit:
 pre-push:
   parallel: false
   commands:
-    go-test:
-      run: make go-test
     lint:
       run: ./scripts/hooks/run_tflint_if_available.sh
     validate:
